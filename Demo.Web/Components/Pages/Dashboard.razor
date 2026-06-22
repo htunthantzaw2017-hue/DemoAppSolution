@@ -1,0 +1,80 @@
+@page "/dashboard"
+@using MudBlazor
+@using Demo.Contracts.Features.AdminUserFeature
+@using Demo.Web.Services
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject AdminUserClientService AdminUserClient
+@inject ISnackbar Snackbar
+@attribute [Authorize]
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="mt-4">
+    <MudPaper Class="pa-4" Elevation="3">
+        <MudText Typo="Typo.h4" Class="mb-4 font-weight-bold">All Users</MudText>
+
+        <MudTable Items="@users" Dense="true" Hover="true" Striped="true" Bordered="true">
+            <HeaderContent>
+                <MudTh>User</MudTh>
+                <MudTh>Email</MudTh>
+                <MudTh>Role</MudTh>
+                <MudTh>Status</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="User">
+                    <MudAvatar Size="Size.Small" Color="Color.Primary">
+                        <MudIcon Icon="@Icons.Material.Filled.Person" />
+                    </MudAvatar>
+                    <MudText Class="ml-2" Typo="Typo.body2">@context.UserName</MudText>
+                </MudTd>
+                <MudTd DataLabel="Email">@context.Email</MudTd>
+                <MudTd DataLabel="Role">@context.RoleName</MudTd>
+                <MudTd DataLabel="Status">
+                    @if (context.IsOnline)
+                    {
+                        <MudText Color="Color.Success" Class="d-flex align-center gap-1">
+                            <MudIcon Icon="@Icons.Material.Filled.Circle" Size="Size.Small" />
+                            Online
+                        </MudText>
+                    }
+                    else
+                    {
+                        <MudText Color="Color.Default" Class="d-flex align-center gap-1">
+                            <MudIcon Icon="@Icons.Material.Filled.Circle" Size="Size.Small" />
+                            Offline
+                        </MudText>
+                    }
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+
+        @if (users.Count == 0)
+        {
+            <MudText Typo="Typo.body1" Class="text-center text-muted mt-4">
+                No users found
+            </MudText>
+        }
+    </MudPaper>
+</MudContainer>
+
+@code {
+
+    private List<AdminUserDto> users = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadUsers();
+
+        StateHasChanged();
+    }
+
+    private async Task LoadUsers()
+    {
+        try
+        {
+            users = await AdminUserClient.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading users: {ex.Message}", Severity.Error);
+        }
+    }
+}

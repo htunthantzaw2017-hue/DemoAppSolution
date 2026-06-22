@@ -1,0 +1,83 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject AuthService AuthService
+@inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavManager
+@using MudBlazor
+@using Microsoft.AspNetCore.Components.Authorization
+@using Demo.Web.Services
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4 d-flex align-center justify-end" style="gap: 15px; position: relative; z-index: 10;">
+            @if (_isAuthenticated)
+            {
+                <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                    <ActivatorContent>
+                        <div class="d-flex align-center" style="gap: 8px; cursor: pointer;">
+                            <MudAvatar Color="Color.Primary" Size="Size.Small">
+                                <MudIcon Icon="@Icons.Material.Filled.Person" />
+                            </MudAvatar>
+                            <MudText Typo="Typo.body2" Class="font-weight-bold">@_userName</MudText>
+                            <MudIcon Icon="@Icons.Material.Filled.ArrowDropDown" Size="Size.Small" />
+                        </div>
+                    </ActivatorContent>
+                    <ChildContent>
+                        <MudMenuItem Icon="@Icons.Material.Filled.Person" OnClick="@(() => NavManager.NavigateTo("/user-profile"))">
+                            My Profile
+                        </MudMenuItem>
+                    </ChildContent>
+                </MudMenu>
+            }
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">🗙</a>
+</div>
+
+@code {
+    private bool _isAuthenticated;
+    private string _userName = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthService.TryRestoreAuthStateAsync();
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        _isAuthenticated = state.User.Identity?.IsAuthenticated == true;
+        if (_isAuthenticated)
+        {
+            _userName = state.User.Identity?.Name ?? "";
+        }
+        AuthStateProvider.AuthenticationStateChanged += OnAuthStateChanged;
+    }
+
+    private void OnAuthStateChanged(Task<AuthenticationState> task)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            var state = await task;
+            _isAuthenticated = state.User.Identity?.IsAuthenticated == true;
+            _userName = _isAuthenticated ? state.User.Identity?.Name ?? "" : "";
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        AuthStateProvider.AuthenticationStateChanged -= OnAuthStateChanged;
+    }
+}

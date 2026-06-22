@@ -1,0 +1,89 @@
+﻿@page "/register"
+@using MudBlazor
+@using Demo.Contracts.Auth
+@using Demo.Web.Services
+@inject AuthService AuthService
+@inject NavigationManager NavManager
+@inject ISnackbar Snackbar
+
+<MudContainer MaxWidth="MaxWidth.ExtraSmall" Class="mt-16">
+    <MudPaper Class="pa-8" Elevation="4">
+        <EditForm Model="@registerModel" OnValidSubmit="HandleRegister">
+            <DataAnnotationsValidator />
+
+            <div class="d-flex flex-column align-center mb-6">
+                <MudText Typo="Typo.h4" Color="Color.Primary" Class="font-weight-bold">Register</MudText>
+                <MudText Typo="Typo.subtitle2" Class="text-muted">Create a new admin user request</MudText>
+            </div>
+
+            <MudTextField Label="Username" @bind-Value="registerModel.UserName" 
+                          For="@(() => registerModel.UserName)" Variant="Variant.Outlined" Class="mb-2"/>
+
+            <MudTextField Label="Email Address" @bind-Value="registerModel.Email" 
+                          For="@(() => registerModel.Email)" Variant="Variant.Outlined" Class="mb-2"/>
+
+            <MudTextField Label="Password" @bind-Value="registerModel.Password" 
+                          For="@(() => registerModel.Password)" InputType="InputType.Password" Variant="Variant.Outlined" Class="mb-2"/>
+
+            <MudTextField Label="Confirm Password" @bind-Value="registerModel.ConfirmPassword" 
+                          For="@(() => registerModel.ConfirmPassword)" InputType="InputType.Password" 
+                          Validation="@(new Func<string, string?>(PasswordMatchCheck))" Variant="Variant.Outlined" Class="mb-4"/>
+
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" 
+                       Size="Size.Large" FullWidth="true" Disabled="isProcessing">
+                @if (isProcessing)
+                {
+                    <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true"/>
+                    <MudText Class="ms-2">Registering...</MudText>
+                }
+                else
+                {
+                    <MudText>Register</MudText>
+                }
+            </MudButton>
+
+            <div class="d-flex justify-center mt-4">
+                <MudLink href="/login">Already have an account? Sign In</MudLink>
+            </div>
+        </EditForm>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private bool isProcessing;
+    private readonly RegisterRequest registerModel = new();
+
+    private string? PasswordMatchCheck(string arg)
+    {
+        // Checking passward is same or not
+        if (registerModel.Password != arg)
+            return "Passwords do not match";
+        return null;
+    }
+
+    private async Task HandleRegister()
+    {
+        isProcessing = true;
+        try
+        {
+            var result = await AuthService.RegisterAsync(registerModel);
+            if (result)
+            {
+                Snackbar.Add("Registration successful! Please login.", Severity.Success);
+                NavManager.NavigateTo("/login");
+            }
+            else
+            {
+                Snackbar.Add("Registration failed. Please try again.", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"An error occurred: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+}

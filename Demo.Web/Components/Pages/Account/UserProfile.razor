@@ -1,0 +1,68 @@
+﻿@page "/user-profile"
+@using MudBlazor
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavManager
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-8">
+    <MudPaper Class="pa-6" Elevation="3">
+        <div class="d-flex flex-column align-center mb-6">
+            <MudAvatar Color="Color.Primary" Style="height:80px; width:80px;" Class="mb-4">
+                <MudIcon Icon="@Icons.Material.Filled.Person" Style="font-size: 3rem;" />
+            </MudAvatar>
+            <MudText Typo="Typo.h5" Class="font-weight-bold">User Profile</MudText>
+            <MudText Typo="Typo.body2" Class="text-muted">Personal Account Information</MudText>
+        </div>
+
+        <MudDivider Class="my-4" />
+
+        <div class="d-flex flex-column gap-4">
+            <div class="d-flex align-center justify-space-between">
+                <div class="d-flex align-center gap-2">
+                    <MudIcon Icon="@Icons.Material.Filled.Badge" Color="Color.Default" />
+                    <MudText Typo="Typo.body1" Class="font-weight-bold">Username:</MudText>
+                </div>
+                <MudText Typo="Typo.body1">@_userName</MudText>
+            </div>
+
+            <div class="d-flex align-center justify-space-between">
+                <div class="d-flex align-center gap-2">
+                    <MudIcon Icon="@Icons.Material.Filled.Email" Color="Color.Default" />
+                    <MudText Typo="Typo.body1" Class="font-weight-bold">Email Address:</MudText>
+                </div>
+                <MudText Typo="Typo.body1" Color="Color.Primary">@_userEmail</MudText>
+            </div>
+        </div>
+
+        <MudDivider Class="my-4" />
+
+        <div class="d-flex justify-end mt-4">
+            <MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="@(() => NavManager.NavigateTo("/"))">
+                Back to Dashboard
+            </MudButton>
+        </div>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private string _userName = string.Empty;
+    private string _userEmail = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+
+        if (state.User.Identity?.IsAuthenticated == true)
+        {
+            _userName = state.User.Identity?.Name ?? "N/A";
+
+            _userEmail = state.User.FindFirst(c => c.Type == System.Security.Claims.ClaimTypes.Email)?.Value
+                         ?? state.User.FindFirst(c => c.Type == "email")?.Value
+                         ?? "No email provided";
+        }
+        else
+        {
+            NavManager.NavigateTo("/login");
+        }
+    }
+}

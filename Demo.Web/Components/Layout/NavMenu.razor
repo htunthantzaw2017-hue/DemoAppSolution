@@ -1,0 +1,83 @@
+﻿@using MudBlazor
+@using Microsoft.AspNetCore.Components.Authorization
+@using Demo.Web.Services
+@implements IDisposable
+
+@inject AuthService AuthService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager NavManager
+
+<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">Demo App</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()" style="display: flex; flex-direction: column; height: calc(100vh - 3.5rem);">
+    <nav class="flex-column" style="display: flex; flex-direction: column; height: 100%; justify-content: space-between;">
+
+        <div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="/dashboard" Match="NavLinkMatch.All">
+                    <span class="bi bi-speedometer2" aria-hidden="true"></span> Dashboard
+                </NavLink>
+            </div>
+        </div>
+
+        <div class="flex-grow-1"></div>
+
+        <div class="pb-3">
+            @if (_isAuthenticated)
+            {
+                <div class="nav-item px-3">
+                    <a class="nav-link" href="" @onclick="HandleLogout" @onclick:preventDefault>
+                        <span class="bi bi-box-arrow-left" aria-hidden="true"></span> Logout
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="nav-item px-3">
+                    <a class="nav-link" href="/login">
+                        <span class="bi bi-box-arrow-in-right" aria-hidden="true"></span> Login
+                    </a>
+                </div>
+            }
+        </div>
+    </nav>
+</div>
+
+@code {
+    private bool _isAuthenticated;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthStateProvider.GetAuthenticationStateAsync();
+        _isAuthenticated = state.User.Identity?.IsAuthenticated == true;
+        AuthStateProvider.AuthenticationStateChanged += OnAuthStateChanged;
+    }
+
+    private void OnAuthStateChanged(Task<AuthenticationState> task)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            var state = await task;
+            _isAuthenticated = state.User.Identity?.IsAuthenticated == true;
+            StateHasChanged();
+        });
+    }
+
+    private async Task HandleLogout()
+    {
+       
+        await AuthService.LogoutAsync();
+        NavManager.NavigateTo("/", forceLoad: true); 
+    }
+
+    public void Dispose()
+    {
+        AuthStateProvider.AuthenticationStateChanged -= OnAuthStateChanged;
+    }
+}

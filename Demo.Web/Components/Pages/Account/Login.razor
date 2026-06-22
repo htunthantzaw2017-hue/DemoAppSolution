@@ -1,0 +1,119 @@
+﻿@page "/login"
+@using Demo.Web.Components.Layout
+@using MudBlazor
+@using Demo.Contracts.Auth
+@using Demo.Web.Services
+@inject AuthService AuthService
+@inject NavigationManager NavManager
+@inject ISnackbar Snackbar
+@layout LoginLayout_
+
+<MudContainer MaxWidth="MaxWidth.ExtraSmall" Class="mt-16">
+    <MudPaper Class="pa-8" Elevation="4" Outlined="false">
+        <EditForm Model="@loginModel" OnValidSubmit="HandleLogin">
+            <DataAnnotationsValidator />
+
+            <div class="d-flex flex-column align-center mb-6">
+                <MudText Typo="Typo.h4" Color="Color.Primary" Class="font-weight-bold">DemoApp</MudText>
+                <MudText Typo="Typo.h4" Color="Color.Primary" Class="font-weight-bold">Login</MudText>
+                <MudText Typo="Typo.subtitle2" Class="text-muted">Sign in to your administrative account</MudText>
+            </div>
+
+            <MudTextField Label="Username"
+                          @bind-Value="loginModel.UserName"
+                          For="@(() => loginModel.UserName)"
+                          Variant="Variant.Outlined"
+                          Class="mb-3"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Person"
+                          Immediate="true" />
+
+            <MudTextField Label="Password"
+                          @bind-Value="loginModel.Password"
+                          For="@(() => loginModel.Password)"
+                          InputType="@_passwordInput"
+                          Variant="Variant.Outlined"
+                          Class="mb-4"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@_passwordInputIcon"
+                          OnAdornmentClick="TogglePasswordVisibility"
+                          Immediate="true" />
+
+            <MudButton ButtonType="ButtonType.Submit"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Size="Size.Large"
+                       FullWidth="true"
+                       Disabled="isProcessing"
+                       Class="mt-2 py-3">
+                @if (isProcessing)
+                {
+                    <MudProgressCircular Class="ms-n1" Size="Size.Small" Indeterminate="true" />
+                    <MudText Class="ms-2">Processing...</MudText>
+                }
+                else
+                {
+                    <MudText class="font-weight-bold">Sign In</MudText>
+                }
+            </MudButton>
+
+            <div class="d-flex justify-center mt-4">
+                <MudLink href="/register" Underline="Underline.Hover">Don't have an account? Register</MudLink>
+            </div>
+        </EditForm>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private bool isProcessing;
+    private readonly LoginRequest loginModel = new();
+
+    
+    private bool _isShowPassword;
+    private InputType _passwordInput = InputType.Password;
+    private string _passwordInputIcon = Icons.Material.Filled.VisibilityOff;
+
+    private void TogglePasswordVisibility()
+    {
+        if (_isShowPassword)
+        {
+            _isShowPassword = false;
+            _passwordInputIcon = Icons.Material.Filled.VisibilityOff;
+            _passwordInput = InputType.Password;
+        }
+        else
+        {
+            _isShowPassword = true;
+            _passwordInputIcon = Icons.Material.Filled.Visibility;
+            _passwordInput = InputType.Text;
+        }
+    }
+
+    private async Task HandleLogin()
+    {
+        isProcessing = true;
+
+        try
+        {
+            var result = await AuthService.LoginAsync(loginModel);
+
+            if (result)
+            {
+                Snackbar.Add("Login successful!", Severity.Success);
+                NavManager.NavigateTo("/dashboard", forceLoad: false);
+            }
+            else
+            {
+                Snackbar.Add("Invalid username or password.", Severity.Error);
+            }
+        }
+        catch (Exception)
+        {
+            Snackbar.Add("An error occurred connecting to the server.", Severity.Error);
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+}
